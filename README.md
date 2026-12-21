@@ -2,6 +2,8 @@
 
 A responsive homeware shop built with React Suite 6, React 18, TypeScript and Vite. The catalog includes eight products with three color options each. All illustrations render locally as SVG.
 
+[Open the live demo](https://rsuite-storefront-template.netlify.app/)
+
 ![Forma catalog with lighting, furniture, tableware and objects](./preview.png)
 
 ## Start locally
