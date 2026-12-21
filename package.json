@@ -1,0 +1,38 @@
+{
+  "name": "rsuite-storefront-template",
+  "version": "1.0.0",
+  "description": "Responsive design store with product variants, a shopping bag and demo checkout.",
+  "private": true,
+  "scripts": {
+    "dev": "vite --port 3202",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "node --experimental-strip-types --test test/*.test.mjs",
+    "lint": "eslint src --ext .ts,.tsx"
+  },
+  "author": "RSuite contributors",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/rsuite/rsuite-storefront-template.git"
+  },
+  "dependencies": {
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-icons": "^5.5.0",
+    "rsuite": "^6.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.0",
+    "@types/react-dom": "^18.3.0",
+    "@typescript-eslint/eslint-plugin": "^6.13.0",
+    "@typescript-eslint/parser": "^6.13.0",
+    "eslint": "^8.57.0",
+    "eslint-config-prettier": "^9.0.0",
+    "eslint-plugin-react": "^7.33.2",
+    "eslint-plugin-react-hooks": "^4.6.0",
+    "prettier": "^3.1.0",
+    "typescript": "^5.3.0",
+    "vite": "^7.3.0"
+  }
+}
