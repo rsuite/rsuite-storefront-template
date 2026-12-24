@@ -1,10 +1,20 @@
-import { Button, Drawer } from 'rsuite';
-import { LuMinus, LuPlus, LuArrowRight, LuTrash2, LuCheck, LuArrowLeft } from 'react-icons/lu';
+import { Button, Drawer, Input, SegmentedControl, Progress } from 'rsuite';
+import {
+  LuTruck,
+  LuStore,
+  LuMinus,
+  LuPlus,
+  LuArrowRight,
+  LuTrash2,
+  LuCheck,
+  LuArrowLeft
+} from 'react-icons/lu';
 import { useState } from 'react';
 import {
   available,
   checkout,
   delivery,
+  freeDelivery,
   Line,
   Order,
   product,
@@ -104,7 +114,11 @@ export function Purchase({
 }) {
   const [step, go] = useState<'Bag' | 'Checkout' | 'Confirmed'>('Bag');
   const [method, ship] = useState<Order['method']>('Delivery');
-  const cost = method === 'Pickup' ? 0 : delivery(subtotal(shop.bag));
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [address, setAddress] = useState('');
+  const amount = subtotal(shop.bag);
+  const cost = method === 'Pickup' ? 0 : delivery(amount);
   return (
     <Drawer open size={470} onClose={() => close()} backdrop="static" className="purchase">
       <Drawer.Header>
@@ -115,10 +129,24 @@ export function Purchase({
           shop.bag.length ? (
             <>
               <Items lines={shop.bag} edit={{ shop, setShop }} />
-              <div className="perk">
-                {cost
-                  ? 'Add $' + (250 - subtotal(shop.bag)) + ' for free delivery.'
-                  : 'Your order qualifies for free delivery.'}
+              <div className="perk" role="status">
+                {method === 'Pickup' ? (
+                  'Free pickup at Forma Studio.'
+                ) : (
+                  <>
+                    {cost
+                      ? 'Add $' + (freeDelivery - amount) + ' for free delivery.'
+                      : 'Your order qualifies for free delivery.'}
+                    <Progress
+                      aria-label="Free delivery progress"
+                      percent={Math.min(100, (amount * 100) / freeDelivery)}
+                      strokeWidth={5}
+                      strokeColor="var(--accent)"
+                      trailColor="var(--line)"
+                      showInfo={false}
+                    />
+                  </>
+                )}
               </div>
               <Summary lines={shop.bag} shipping={cost} />
               <Button block appearance="primary" onClick={() => go('Checkout')}>
@@ -148,13 +176,33 @@ export function Purchase({
               <LuArrowLeft /> Edit bag
             </button>
             <h3>How would you like your order?</h3>
-            <div className="methods">
-              {(['Delivery', 'Pickup'] as const).map(m => (
-                <button type="button" key={m} aria-pressed={m === method} onClick={() => ship(m)}>
-                  {m}
-                </button>
-              ))}
-            </div>
+            <SegmentedControl
+              block
+              className="methods"
+              aria-label="Fulfillment method"
+              value={method}
+              onChange={next => {
+                if (next === 'Pickup' || next === 'Delivery') ship(next);
+              }}
+              data={[
+                {
+                  value: 'Delivery',
+                  label: (
+                    <>
+                      <LuTruck /> Delivery
+                    </>
+                  )
+                },
+                {
+                  value: 'Pickup',
+                  label: (
+                    <>
+                      <LuStore /> Pickup
+                    </>
+                  )
+                }
+              ]}
+            />
             <p className="hint">
               {method === 'Pickup'
                 ? 'Collect at Forma Studio · 24 Oak Street, Portland, OR.'
@@ -163,16 +211,32 @@ export function Purchase({
             <div className="address">
               <label>
                 Full name
-                <input required pattern=".*\S.*" autoComplete="name" placeholder="Alex Morgan" />
+                <Input
+                  value={name}
+                  onChange={setName}
+                  required
+                  pattern=".*\S.*"
+                  autoComplete="name"
+                  placeholder="Alex Morgan"
+                />
               </label>
               <label>
                 Email
-                <input type="email" required autoComplete="email" placeholder="alex@example.com" />
+                <Input
+                  value={email}
+                  onChange={setEmail}
+                  type="email"
+                  required
+                  autoComplete="email"
+                  placeholder="alex@example.com"
+                />
               </label>
               {method === 'Delivery' && (
                 <label>
                   Delivery address
-                  <input
+                  <Input
+                    value={address}
+                    onChange={setAddress}
                     required
                     pattern=".*\S.*"
                     autoComplete="street-address"
@@ -191,8 +255,9 @@ export function Purchase({
           <div className="confirmation">
             <LuCheck size={36} />
             <h2>Order #{shop.orders[0].id}</h2>
-            <p>Your demo order is saved on this device.</p>
+            <p>Demo order confirmed · {method}</p>
             <Items lines={shop.orders[0].lines} />
+            <Summary lines={shop.orders[0].lines} shipping={shop.orders[0].shipping} />
             <Button block appearance="primary" onClick={() => close(true)}>
               View orders
             </Button>

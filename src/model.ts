@@ -132,7 +132,8 @@ export const product = (id: string) => products.find(p => p.id === id)!;
 export const same = (a: Line, b: Line) => a.id === b.id && a.color === b.color;
 export const subtotal = (items: Line[]) =>
   items.reduce((sum, l) => sum + l.qty * product(l.id).price, 0);
-export const delivery = (sum: number) => (sum >= 250 ? 0 : 15);
+export const freeDelivery = 250;
+export const delivery = (sum: number) => (sum >= freeDelivery ? 0 : 15);
 export const available = (shop: Shop, line: Line) =>
   product(line.id).stock -
   shop.orders

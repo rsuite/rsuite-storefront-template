@@ -8,12 +8,31 @@ import {
   LuArrowUpRight,
   LuX
 } from 'react-icons/lu';
-import { Modal, Button } from 'rsuite';
-import { products, colors, Color, Product, available, same, initial, update } from './model';
+import { Modal, Button, Input, SelectPicker } from 'rsuite';
+import {
+  products,
+  colors,
+  Color,
+  Product,
+  available,
+  same,
+  initial,
+  update,
+  freeDelivery
+} from './model';
 import { ObjectArt } from './ObjectArt';
 import { useLocalData } from './storage';
 import { Items, Summary, Purchase } from './Purchase';
 
+const finishes = (Object.keys(colors) as Color[]).map(value => ({ label: value, value }));
+function finish(value: Color) {
+  return (
+    <span className="finish">
+      <i style={{ background: colors[value] }} />
+      {value}
+    </span>
+  );
+}
 const categories = ['All', ...new Set(products.map(p => p.category))];
 function Swatches({ p, value, pick }: { p: Product; value: Color; pick: (v: Color) => void }) {
   return (
@@ -41,11 +60,16 @@ export default function App({ dark, toggle }: { dark: boolean; toggle: () => voi
   const [choice, change] = useState<Record<string, Color>>({});
   const [search, searching] = useState(false),
     [query, find] = useState('');
-  const color = (p: Product) => choice[p.id] ?? p.colors[0];
-  const pick = (p: Product, c: Color) => change({ ...choice, [p.id]: c });
+  const [tone, setTone] = useState<Color | null>(null);
+  const color = (p: Product) => tone ?? choice[p.id] ?? p.colors[0];
+  const pick = (p: Product, c: Color) => {
+    if (c !== tone) setTone(null);
+    change({ ...choice, [p.id]: c });
+  };
   function browse(page: string) {
     viewAs(page);
     filter('All');
+    setTone(null);
     find('');
     searching(false);
     window.scrollTo(0, 0);
@@ -54,6 +78,7 @@ export default function App({ dark, toggle }: { dark: boolean; toggle: () => voi
   const listed = products.filter(
     p =>
       (view === 'Shop' || shop.saved.includes(p.id)) &&
+      (!tone || p.colors.includes(tone)) &&
       (category === 'All' || p.category === category) &&
       [p.name, p.category, p.material, ...p.colors]
         .join(' ')
@@ -134,7 +159,7 @@ export default function App({ dark, toggle }: { dark: boolean; toggle: () => voi
                 : 'Your orders'}
             <sup>{view === 'Orders' ? shop.orders.length : listed.length}</sup>
           </h1>
-          {view !== 'Orders' && <span>Free delivery on orders of $250+</span>}
+          {view !== 'Orders' && <span>Free delivery on orders of ${freeDelivery}+</span>}
         </div>
         {view === 'Orders' ? (
           <div>
@@ -160,13 +185,13 @@ export default function App({ dark, toggle }: { dark: boolean; toggle: () => voi
         ) : (
           <>
             {search && (
-              <input
+              <Input
                 autoFocus
                 type="search"
                 value={query}
                 aria-label="Find products"
                 placeholder="Find by name, material or color"
-                onChange={e => find(e.target.value)}
+                onChange={find}
               />
             )}
             <div className="toolbar between">
@@ -177,15 +202,35 @@ export default function App({ dark, toggle }: { dark: boolean; toggle: () => voi
                   </button>
                 ))}
               </div>
-              <select
-                aria-label="Sort products"
-                value={sort}
-                onChange={e => sortBy(e.target.value)}
-              >
-                <option>Featured</option>
-                <option>Lowest price</option>
-                <option>Highest price</option>
-              </select>
+              <div className="shop-options">
+                <SelectPicker<Color>
+                  block
+                  aria-label="Filter by color"
+                  placeholder="All colors"
+                  value={tone}
+                  data={finishes}
+                  searchable={false}
+                  placement="autoVerticalStart"
+                  renderOption={(_, item) => finish(item.value as Color)}
+                  renderValue={finish}
+                  onChange={setTone}
+                />
+                <SelectPicker<string>
+                  block
+                  aria-label="Sort products"
+                  searchable={false}
+                  cleanable={false}
+                  placement="autoVerticalEnd"
+                  value={sort}
+                  data={['Featured', 'Lowest price', 'Highest price'].map(value => ({
+                    label: value,
+                    value
+                  }))}
+                  onChange={next => {
+                    if (next) sortBy(next);
+                  }}
+                />
+              </div>
             </div>
             <div className="grid">
               {listed.map(p => (
@@ -194,6 +239,9 @@ export default function App({ dark, toggle }: { dark: boolean; toggle: () => voi
                     <div className="image">
                       <ObjectArt id={p.id} color={color(p)} />
                       <LuArrowUpRight />
+                      {available(shop, { id: p.id, color: color(p), qty: 1 }) === 0 && (
+                        <span className="sold">Sold out · {color(p)}</span>
+                      )}
                     </div>
                     <div className="between">
                       <b>{p.name}</b>
@@ -213,7 +261,11 @@ export default function App({ dark, toggle }: { dark: boolean; toggle: () => voi
                 {view === 'Saved' && !shop.saved.length
                   ? 'Save an object with the heart on its card.'
                   : 'No objects match these filters.'}
-                <button onClick={() => browse('Shop')}>Show all objects</button>
+                {view === 'Saved' && shop.saved.length ? (
+                  <button onClick={() => browse('Saved')}>Clear filters</button>
+                ) : (
+                  <button onClick={() => browse('Shop')}>Show all objects</button>
+                )}
               </div>
             )}
           </>
